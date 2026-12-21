@@ -9,12 +9,14 @@
 #include "config.h"
 #include "patch/patch_fps.h"
 #include "patch/patch_http.h"
+#include "EngineWp8/CCHook.h"
 
 struct PatchAPI
 {
 	bool Attach(void);
 	void Detach(void);
 
+	CCHook cocos;
 	PatchFPSCAP fpscap;
 	PatchHTTPAPI http;
 };

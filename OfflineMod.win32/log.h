@@ -39,8 +39,11 @@ struct MyLog
 
 		auto current = buffer.size();
 		auto size = std::snprintf(nullptr, 0, fmt, std::forward<Args>(args)...);
+		if (size < 0)
+			return; // encoding error, nothing sensible to log
+
 		buffer.resize(current + size + 1);
-		std::snprintf(&buffer[current], size, fmt, std::forward<Args>(args)...);
+		std::snprintf(&buffer[current], size + 1, fmt, std::forward<Args>(args)...);
 		buffer.resize(current + size);
 
 		mutex.lock();

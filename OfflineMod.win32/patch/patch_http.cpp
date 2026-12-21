@@ -115,7 +115,7 @@ HINTERNET PatchHTTPAPI::MyInternetConnectA(
 {
     LOG_DBUG("InternetConnectA: %s:%u (SVC:%x)\n", lpszServerName, nServerPort, dwService);
 
-    auto& beg = getConfig().skip_url_patch.cbegin();
+    auto beg = getConfig().skip_url_patch.cbegin();
     const auto& end = getConfig().skip_url_patch.cend();
 
     for (; beg != end; beg++)
@@ -146,7 +146,7 @@ HINTERNET PatchHTTPAPI::MyInternetConnectW(
     LOG_DBUG("InternetConnectW: %S:%u (SVC:%x)\n", lpszServerName, nServerPort, dwService);
 
 
-    auto& beg = getConfig().skip_url_patch_w.cbegin();
+    auto beg = getConfig().skip_url_patch_w.cbegin();
     const auto& end = getConfig().skip_url_patch_w.cend();
 
     for (; beg != end; beg++)
@@ -163,6 +163,25 @@ HINTERNET PatchHTTPAPI::MyInternetConnectW(
     return TrueInternetConnectW(hInternet, getConfig().ip_w.c_str(), getConfig().port, lpszUserName, lpszPassword, dwService, dwFlags, dwContext);
 }
 
+
+// The HttpOpenRequest hooks are needed when we either downgrade HTTPS to HTTP
+// (https=false) or have to ignore the offline server's certificate
+// (skip_tls_certificate=true).
+static bool ShouldHookOpenRequest(void)
+{
+    return !getConfig().enable_https || getConfig().skip_tls_certificate;
+}
+
+static DWORD PatchRequestFlags(DWORD dwFlags)
+{
+    if (!getConfig().enable_https)
+        dwFlags &= ~INTERNET_FLAG_SECURE;
+
+    if (getConfig().skip_tls_certificate)
+        dwFlags |= INTERNET_FLAG_IGNORE_CERT_CN_INVALID | INTERNET_FLAG_IGNORE_CERT_DATE_INVALID;
+
+    return dwFlags;
+}
 
 void PatchHTTPAPI::PatchSecurityOptions(HINTERNET hInternet)
 {
@@ -187,14 +206,14 @@ HINTERNET PatchHTTPAPI::MyHttpOpenRequestA(
     _In_ DWORD_PTR dwContext
 )
 {
-    dwFlags &= ~INTERNET_FLAG_SECURE;
-    dwFlags |= INTERNET_FLAG_IGNORE_CERT_CN_INVALID | INTERNET_FLAG_IGNORE_CERT_DATE_INVALID;
+    dwFlags = PatchRequestFlags(dwFlags);
     auto ret = TrueHttpOpenRequestA(hConnect, lpszVerb, lpszObjectName, lpszVersion, lpszReferrer, lplpszAcceptTypes, dwFlags, dwContext);
 
     if (!ret)
         return nullptr;
 
-    PatchSecurityOptions(ret);
+    if (getConfig().skip_tls_certificate)
+        PatchSecurityOptions(ret);
     return ret;
 }
 
@@ -209,14 +228,14 @@ HINTERNET PatchHTTPAPI::MyHttpOpenRequestW(
     _In_ DWORD_PTR dwContext
 )
 {
-    dwFlags &= ~INTERNET_FLAG_SECURE;
-    dwFlags |= INTERNET_FLAG_IGNORE_CERT_CN_INVALID | INTERNET_FLAG_IGNORE_CERT_DATE_INVALID;
+    dwFlags = PatchRequestFlags(dwFlags);
     auto ret = TrueHttpOpenRequestW(hConnect, lpszVerb, lpszObjectName, lpszVersion, lpszReferrer, lplpszAcceptTypes, dwFlags, dwContext);
 
     if (!ret)
         return nullptr;
 
-    PatchSecurityOptions(ret);
+    if (getConfig().skip_tls_certificate)
+        PatchSecurityOptions(ret);
     return ret;
 }
 
@@ -233,7 +252,7 @@ void PatchHTTPAPI::Attach(void)
     DetourAttach(&(PVOID&)TrueInternetConnectA, (PVOID)::MyInternetConnectA);
     DetourAttach(&(PVOID&)TrueInternetConnectW, (PVOID)::MyInternetConnectW);
 
-    if (!getConfig().enable_https)
+    if (ShouldHookOpenRequest())
     {
         DetourAttach(&(PVOID&)TrueHttpOpenRequestA, (PVOID)::MyHttpOpenRequestA);
         DetourAttach(&(PVOID&)TrueHttpOpenRequestW, (PVOID)::MyHttpOpenRequestW);
@@ -242,12 +261,12 @@ void PatchHTTPAPI::Attach(void)
 
 void PatchHTTPAPI::Detach(void)
 {
-    DetourAttach(&(PVOID&)TrueInternetConnectA, (PVOID)::MyInternetConnectA);
-    DetourAttach(&(PVOID&)TrueInternetConnectW, (PVOID)::MyInternetConnectW);
+    DetourDetach(&(PVOID&)TrueInternetConnectA, (PVOID)::MyInternetConnectA);
+    DetourDetach(&(PVOID&)TrueInternetConnectW, (PVOID)::MyInternetConnectW);
 
-    if (!getConfig().enable_https)
+    if (ShouldHookOpenRequest())
     {
-        DetourAttach(&(PVOID&)TrueHttpOpenRequestA, (PVOID)::MyHttpOpenRequestA);
-        DetourAttach(&(PVOID&)TrueHttpOpenRequestW, (PVOID)::MyHttpOpenRequestW);
+        DetourDetach(&(PVOID&)TrueHttpOpenRequestA, (PVOID)::MyHttpOpenRequestA);
+        DetourDetach(&(PVOID&)TrueHttpOpenRequestW, (PVOID)::MyHttpOpenRequestW);
     }
 }

@@ -16,6 +16,7 @@ bool ProxyConfig::Load(const char* path)
 	}
 
 	g_theConfig.enable_https = reader.GetBoolean("feature", "https", false);
+	g_theConfig.skip_tls_certificate = reader.GetBoolean("feature", "skip_tls_certificate", true);
 	g_theConfig.enable_diagnostics = reader.GetBoolean("feature", "diagnostics", false);
 	g_theConfig.enable_deploy_mode = reader.GetBoolean("feature", "deployMode", true);
 	g_theConfig.fps_cap = (uint16_t)reader.GetInteger("config", "fps", 30);

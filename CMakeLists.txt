@@ -21,12 +21,16 @@ elseif (MSVC)
     set(CURL_NAME libcurl)
 endif()
 
+
 if (OFFLINEMOD_DEPLOY)
     add_definitions(-DOFFLINE_DEPLOY)
 endif()
 
+find_path(EGL_REGISTRY_INCLUDE_DIRS "EGL/egl.h") ## use of egl functions patching with detours
+find_package(ZLIB REQUIRED)
 find_package(CURL REQUIRED)
 find_package(unofficial-inih CONFIG REQUIRED)
 
 add_subdirectory(detours)
+add_subdirectory(EngineWp8)
 add_subdirectory(OfflineMod.win32)

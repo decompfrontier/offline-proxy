@@ -1,0 +1,49 @@
+; Import definition for libEGL.dll (ANGLE, as shipped with Brave Frontier).
+;
+; Generated from the export table of the shipped libEGL.dll (37 exports).
+; The DLL exports undecorated names, while egl.h declares the functions
+; __stdcall (EGLAPIENTRY), so the compiler references _name@N. Each entry is
+; therefore written as name@N (N = argument bytes, verified against the
+; ret imm16 of the exports) and the import library is built so that the
+; loader looks up the undecorated name:
+;   MSVC:  lib /def:libEGL.def /machine:x86        (x86 name@N -> undecorate)
+;   MinGW: dlltool -d libEGL.def -l libEGL.a -k    (--kill-at)
+LIBRARY libEGL.dll
+EXPORTS
+    eglGetError@0 @1
+    eglGetDisplay@4 @2
+    eglInitialize@12 @3
+    eglTerminate@4 @4
+    eglQueryString@8 @5
+    eglGetConfigs@16 @6
+    eglChooseConfig@20 @7
+    eglGetConfigAttrib@16 @8
+    eglCreateWindowSurface@16 @9
+    eglCreatePbufferSurface@12 @10
+    eglCreatePixmapSurface@16 @11
+    eglDestroySurface@8 @12
+    eglQuerySurface@16 @13
+    eglBindAPI@4 @14
+    eglQueryAPI@0 @15
+    eglWaitClient@0 @16
+    eglReleaseThread@0 @17
+    eglCreatePbufferFromClientBuffer@20 @18
+    eglSurfaceAttrib@16 @19
+    eglBindTexImage@12 @20
+    eglReleaseTexImage@12 @21
+    eglSwapInterval@8 @22
+    eglCreateContext@16 @23
+    eglDestroyContext@8 @24
+    eglMakeCurrent@16 @25
+    eglGetCurrentContext@0 @26
+    eglGetCurrentSurface@4 @27
+    eglGetCurrentDisplay@0 @28
+    eglQueryContext@16 @29
+    eglWaitGL@0 @30
+    eglWaitNative@4 @31
+    eglSwapBuffers@8 @32
+    eglCopyBuffers@12 @33
+    eglGetProcAddress@4 @34
+    eglGetPlatformDisplayEXT@12 @35
+    eglQuerySurfacePointerANGLE@16 @36
+    eglPostSubBufferNV@24 @37

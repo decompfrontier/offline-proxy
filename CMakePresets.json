@@ -7,9 +7,9 @@
     },
     "configurePresets": [
         {
-            "name": "vs2022",
-            "displayName": "(DO NOT USE) Build configuration for VS2022",
-            "generator": "Visual Studio 17 2022",
+            "name": "vs2015",
+            "displayName": "(DO NOT USE) Build configuration for VS2015",
+            "generator": "Visual Studio 14 2015",
             "architecture": "Win32",
             "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
             "cacheVariables": {
@@ -56,10 +56,10 @@
             "hidden": true
         },
         {
-            "name": "deploy-vs2022",
-            "displayName": "Release/Deployment build with Visual Studio 2022",
-            "binaryDir": "${sourceDir}/build/deploy-vs2022",
-            "inherits": "vs2022",
+            "name": "deploy-vs2015",
+            "displayName": "Release/Deployment build with Visual Studio 2015",
+            "binaryDir": "${sourceDir}/build/deploy-vs2015",
+            "inherits": "vs2015",
             "cacheVariables": {
                 "CMAKE_CONFIGURATION_TYPES" : {
                     "type": "STRING",
@@ -104,10 +104,10 @@
             }
         },
         {
-            "name": "debug-vs2022",
-            "displayName": "Debug/Development build with Visual Studio 2022",
-            "binaryDir": "${sourceDir}/build/debug-vs2022",
-            "inherits": "vs2022",
+            "name": "debug-vs2015",
+            "displayName": "Debug/Development build with Visual Studio 2015",
+            "binaryDir": "${sourceDir}/build/debug-vs2015",
+            "inherits": "vs2015",
             "cacheVariables": {
                 "CMAKE_CONFIGURATION_TYPES" : {
                     "type": "STRING",

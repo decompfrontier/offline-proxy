@@ -1,5 +1,11 @@
 {
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "bf-offline-proxy",
+  "version-string":"2.0",
   "dependencies": [
+    {
+      "name": "zlib"
+    },
     {
       "name": "curl",
       "default-features": false,
@@ -11,6 +17,9 @@
     },
     {
       "name": "inih"
+    },
+    {
+      "name": "egl-registry"
     }
   ]
 }
