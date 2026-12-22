@@ -1,23 +1,47 @@
-configure_file("${CMAKE_CURRENT_LIST_DIR}/serverconfig.h.cmake" "${CMAKE_CURRENT_BINARY_DIR}/generated/serverconfig.h")
 
 add_library(offlineproxy SHARED
     main.cpp
-    curl_exp.cpp
-    fps_cap.cpp
-    fps_cap.h
+    libcurl_export.cpp
     Source.def
-    #Resource.rc
+    Resource.rc
     resource.h
     pch.h
-    "${CMAKE_CURRENT_BINARY_DIR}/generated/serverconfig.h"
+    console.h
+    config.h
+    config.cpp
+    log.h
+    log.cpp
+    util.h
+    util.cpp
+    network.h
+    network.cpp
+    patch.h
+    patch.cpp
+    patch/patch_http.cpp
+    patch/patch_fps.cpp
+    patch/patch_http.h
+    patch/patch_fps.h
+    proxyep.h
 )
 
-target_precompile_headers(offlineproxy PRIVATE pch.cpp)
+source_group("patch" FILES
+    patch/patch_http.cpp
+    patch/patch_fps.cpp
+    patch/patch_http.h
+    patch/patch_fps.h
+)
+
+target_precompile_headers(offlineproxy PRIVATE pch.h)
 target_link_libraries(offlineproxy PRIVATE
+    EngineWp8
     detours
     CURL::libcurl
-    wininet
+    unofficial::inih::libinih
+    unofficial::inih::inireader
+    ZLIB::ZLIB
+    ## required for patching HTTP functions
     winhttp
+    wininet
 )
 set_target_properties(offlineproxy PROPERTIES
     OUTPUT_NAME ${CURL_NAME}
@@ -25,5 +49,7 @@ set_target_properties(offlineproxy PROPERTIES
     OUTPUT_NAME_RelWithDebInfo ${CURL_NAME}
 )
 
-target_compile_definitions(offlineproxy PRIVATE -D_UNICODE -D_WIN32_WINNT=0x601)
-target_include_directories(offlineproxy PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+target_compile_definitions(offlineproxy PRIVATE -D_UNICODE -D_WIN32_WINNT=0x602) # Windows 8.0+
+target_include_directories(offlineproxy PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}
+)
