@@ -455,3 +455,4 @@ _deps
 CMakeUserPresets.json
 build.ninja
 build/
+.idea/
