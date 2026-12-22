@@ -1,0 +1,90 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Deploy build (vs2022)
+    # windows-2022 ships Visual Studio 2022 Enterprise and vcpkg (C:\vcpkg).
+    runs-on: windows-2022
+
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\.vcpkg-bincache
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare vcpkg
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
+          "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Restore vcpkg binary cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: vcpkg-x86-windows-static-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+          restore-keys: |
+            vcpkg-x86-windows-static-
+
+      - name: Configure
+        shell: pwsh
+        run: cmake --preset deploy-vs2022
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build build/deploy-vs2022 --config RelWithDebInfo
+
+      - name: Stage files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item build/deploy-vs2022/bin/*.dll, build/deploy-vs2022/bin/*.pdb, proxy.ini.sample -Destination dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: offlineproxy-vs2022
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: offlineproxy-*
+
+      - name: Zip artifacts
+        run: |
+          for dir in dist/offlineproxy-*/; do
+            name=$(basename "$dir")
+            (cd "$dir" && zip -r "$GITHUB_WORKSPACE/$name.zip" .)
+          done
+          ls -l *.zip
+
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" offlineproxy-*.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" offlineproxy-*.zip --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
+          fi
